@@ -101,6 +101,40 @@ func mustMkdir(t *testing.T, path string) {
 	}
 }
 
+func TestScannerSymlinks(t *testing.T) {
+	for _, full := range []bool{false, true} {
+		t.Run(map[bool]string{false: "standard", true: "full"}[full], func(t *testing.T) {
+			root := t.TempDir()
+			left, right := filepath.Join(root, "left"), filepath.Join(root, "right")
+			mustMkdir(t, left)
+			mustMkdir(t, right)
+			mustMkdir(t, filepath.Join(root, "package"))
+			mustWriteFile(t, filepath.Join(root, "package", "source.txt"), "outside tree\n")
+			mustWriteFile(t, filepath.Join(root, "target.txt"), "same content\n")
+			mustWriteFile(t, filepath.Join(right, "linked.txt"), "same content\n")
+			for name, target := range map[string]string{
+				"directory-link": filepath.Join(root, "package"),
+				"dangling-link":  filepath.Join(root, "missing"),
+				"linked.txt":     filepath.Join(root, "target.txt"),
+			} {
+				if err := os.Symlink(target, filepath.Join(left, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			items, err := scanner.Scan(left, right, scanner.Options{Full: full})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(items) != 1 || items[0].RelativePath != "linked.txt" || items[0].Status != differ.StatusAdded {
+				t.Fatalf("expected only regular file on right, got %+v", items)
+			}
+			if items[0].LeftPath != "" || items[0].LeftSize != 0 {
+				t.Fatalf("expected excluded left link size to be zero, got %d", items[0].LeftSize)
+			}
+		})
+	}
+}
+
 func mustWriteFile(t *testing.T, path string, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {

@@ -153,6 +153,11 @@ func collectFiles(rootDir string, full bool) (map[string]fileInfoEntry, error) {
 			return nil
 		}
 
+		// Symbolic links are excluded in both standard and full mode.
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+
 		name := d.Name()
 		if d.IsDir() {
 			if ShouldExcludeDir(name, full) {
@@ -176,6 +181,9 @@ func collectFiles(rootDir string, full bool) (map[string]fileInfoEntry, error) {
 		fileInfo, err := d.Info()
 		if err != nil {
 			return fmt.Errorf("file info for %s: %w", path, err)
+		}
+		if !fileInfo.Mode().IsRegular() {
+			return nil
 		}
 
 		files[rel] = fileInfoEntry{

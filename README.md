@@ -8,6 +8,7 @@
 - **Self-Contained Interactive HTML Reports:** Generates standalone, responsive HTML diff reports with embedded side-by-side or inline views and statistics.
 - **Run History & Catalog:** Automatically tracks previous comparison runs in a local history catalog (`~/.kdiff`).
 - **Standard & Full Modes:** By default excludes noisy folders (`node_modules`, `vendor`, `.git`, build output), with `--full` / `-f` flag for exhaustive scans.
+- **Symbolic Links:** Excluded from directory comparisons, including with `--full`.
 - **Multi-Platform Support:** Ready-to-use binaries for macOS (Apple Silicon & Intel), Linux (x86_64 & ARM64), and Windows.
 
 ---
