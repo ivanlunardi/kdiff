@@ -217,6 +217,29 @@ header.app-header {
   flex-shrink: 0;
 }
 
+.file-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hide-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hide-btn:hover, .hide-btn:focus-visible {
+  color: var(--text-primary);
+  background: var(--border-color);
+}
+
 .stat-add { color: var(--added-text); }
 .stat-del { color: var(--deleted-text); }
 
@@ -413,7 +436,6 @@ header.app-header {
   border-radius: 3px;
   padding: 1px 3px;
   font-weight: 600;
-  text-decoration: line-through;
   box-shadow: 0 0 0 1px rgba(248, 81, 73, 0.6);
 }
 

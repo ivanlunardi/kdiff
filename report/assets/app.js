@@ -16,16 +16,25 @@
   let filterStatus = "all"; // 'all' | 'changed' | 'added' | 'modified' | 'deleted' | 'identical'
   let searchQuery = "";
 
+  // Files hidden by the user, remembered per report page in this browser.
+  const hiddenKey = "kdiff-hidden:" + location.pathname;
+  let hidden = new Set();
+  try { hidden = new Set(JSON.parse(localStorage.getItem(hiddenKey) || "[]")); } catch (e) {}
+  function saveHidden() {
+    try { localStorage.setItem(hiddenKey, JSON.stringify([...hidden])); } catch (e) {}
+  }
+
   const fileListEl = document.getElementById("file-list");
   const searchInputEl = document.getElementById("search-input");
   const activeFileTitleEl = document.getElementById("active-file-title");
   const diffContainerEl = document.getElementById("diff-container");
-  const filterPills = document.querySelectorAll(".pill-btn");
+  const filterPills = document.querySelectorAll(".pill-btn[data-filter]");
   const btnSplit = document.getElementById("btn-split");
   const btnUnified = document.getElementById("btn-unified");
   const btnPrevFile = document.getElementById("btn-prev-file");
   const btnNextFile = document.getElementById("btn-next-file");
   const fileCounterEl = document.getElementById("file-counter");
+  const btnShowHidden = document.getElementById("btn-show-hidden");
 
   function escapeHtml(text) {
     if (!text) return "";
@@ -58,6 +67,8 @@
 
   function getFilteredFiles() {
     return files.map((file, originalIndex) => ({ file, originalIndex })).filter(({ file }) => {
+      if (hidden.has(file.relativePath)) return false;
+
       // Status filter
       if (filterStatus === "changed" && file.status === "IDENTICAL") return false;
       if (filterStatus === "added" && file.status !== "ADDED") return false;
@@ -122,9 +133,18 @@
     }
   }
 
+  function selectFirstIfActiveFilteredOut() {
+    const filtered = getFilteredFiles();
+    if (filtered.length > 0 && !filtered.some(item => item.originalIndex === activeIndex)) {
+      activeIndex = filtered[0].originalIndex;
+    }
+  }
+
   function renderSidebar() {
     const filtered = getFilteredFiles();
     fileListEl.innerHTML = "";
+    btnShowHidden.hidden = hidden.size === 0;
+    btnShowHidden.textContent = `Show hidden (${hidden.size})`;
 
     if (filtered.length === 0) {
       fileListEl.innerHTML = `<li style="padding: 16px; color: var(--text-muted); text-align: center;">No matching files</li>`;
@@ -161,8 +181,20 @@
           <span class="status-badge ${statusClass}">${escapeHtml(file.status)}</span>
           <span class="file-path" title="${escapeHtml(file.relativePath)}">${escapeHtml(file.relativePath)}</span>
         </div>
-        ${statsHtml}
+        <div class="file-actions">
+          ${statsHtml}
+          <button class="hide-btn" title="Hide from list" aria-label="Hide ${escapeHtml(file.relativePath)} from list">&times;</button>
+        </div>
       `;
+
+      li.querySelector(".hide-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        hidden.add(file.relativePath);
+        saveHidden();
+        selectFirstIfActiveFilteredOut();
+        renderSidebar();
+        renderDiff();
+      });
 
       li.addEventListener("click", () => {
         activeIndex = originalIndex;
@@ -559,10 +591,7 @@
 
   searchInputEl.addEventListener("input", (e) => {
     searchQuery = e.target.value;
-    const filtered = getFilteredFiles();
-    if (filtered.length > 0 && !filtered.some(item => item.originalIndex === activeIndex)) {
-      activeIndex = filtered[0].originalIndex;
-    }
+    selectFirstIfActiveFilteredOut();
     renderSidebar();
     renderDiff();
   });
@@ -572,13 +601,17 @@
       filterPills.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       filterStatus = btn.getAttribute("data-filter") || "all";
-      const filtered = getFilteredFiles();
-      if (filtered.length > 0 && !filtered.some(item => item.originalIndex === activeIndex)) {
-        activeIndex = filtered[0].originalIndex;
-      }
+      selectFirstIfActiveFilteredOut();
       renderSidebar();
       renderDiff();
     });
+  });
+
+  btnShowHidden.addEventListener("click", () => {
+    hidden.clear();
+    saveHidden();
+    renderSidebar();
+    renderDiff();
   });
 
   btnSplit.addEventListener("click", () => {
@@ -596,6 +629,7 @@
   });
 
   // Initial render
+  selectFirstIfActiveFilteredOut();
   renderSidebar();
   renderDiff();
 })();
